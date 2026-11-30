@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "noveum": {
+      "url": "https://noveum.ai/api/directory/mcp"
+    }
+  }
+}
