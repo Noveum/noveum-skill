@@ -1,0 +1,19 @@
+{
+  "name": "noveum-ai",
+  "version": "1.0.0",
+  "description": "Review Noveum project reliability, evaluation scores, and NovaPilot report statuses.",
+  "author": {
+    "name": "Noveum.ai",
+    "email": "support@noveum.ai",
+    "url": "https://noveum.ai"
+  },
+  "homepage": "https://noveum.ai/en/mcp",
+  "repository": "https://github.com/Noveum/noveum-skill",
+  "license": "MIT",
+  "keywords": [
+    "ai-observability",
+    "evaluation",
+    "reliability"
+  ],
+  "privacyPolicyUrl": "https://noveum.ai/en/legal/privacy-policy"
+}
