@@ -1,7 +1,8 @@
 {
   "name": "noveum-ai",
-  "version": "1.0.0",
-  "description": "Review Noveum project reliability, evaluation scores, and NovaPilot report statuses.",
+  "displayName": "Noveum.ai",
+  "version": "1.0.1",
+  "description": "AI observability and LLM evaluation in Claude. Review Noveum trace metrics, scorer results, and NovaPilot report status.",
   "author": {
     "name": "Noveum.ai",
     "email": "support@noveum.ai",
@@ -12,8 +13,15 @@
   "license": "MIT",
   "keywords": [
     "ai-observability",
-    "evaluation",
-    "reliability"
+    "llm-evaluation",
+    "ai-agent-monitoring",
+    "trace-analysis",
+    "ai-reliability",
+    "novapilot"
   ],
-  "privacyPolicyUrl": "https://noveum.ai/en/legal/privacy-policy"
+  "privacyPolicyUrl": "https://noveum.ai/en/legal/privacy-policy",
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://noveum.ai/en/docs/platform/mcp-server-reference",
+  "supportUrl": "https://noveum.ai/en/contact",
+  "termsOfServiceUrl": "https://noveum.ai/en/legal/terms"
 }

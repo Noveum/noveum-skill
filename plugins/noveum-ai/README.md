@@ -1,16 +1,22 @@
 # Noveum.ai
 
-![Noveum.ai](assets/icon.png)
+![Noveum.ai logo](assets/icon.png)
 
-Review the reliability of your AI applications using data from your Noveum workspace. Compare recent trace volume, latency, and error rate. Find datasets, check evaluation results by scorer, and see when NovaPilot reports finished.
+Review AI observability and LLM evaluation data from your Noveum workspace in Claude. The plugin includes the Noveum MCP connector and a reliability-review skill that helps you interpret project metrics, evaluation scores, and NovaPilot report status.
 
-Sign in to your Noveum account when prompted and choose the workspace you want to connect. The connector uses your existing workspace permissions. It returns project and dataset names, aggregate metrics, and report status. Raw prompts, conversations, recordings, and individual evaluation records stay in Noveum.
+## What you can review
+
+- Compare trace volume, average latency, and error rate for an AI application, RAG pipeline, or agent project.
+- Find datasets and evaluations, then compare aggregate scores and pass counts by scorer.
+- Check whether a NovaPilot report completed and how many traces it analyzed.
+
+Sign in to your Noveum account when prompted and choose a workspace. The connector follows your workspace permissions and has read-only access. Raw prompts, conversations, recordings, and individual evaluation records stay in Noveum.
 
 ## Try it
 
 - Which projects can I see in my connected Noveum workspace?
-- For the Support Assistant project, how many traces ran in the past 24 hours, and what was the error rate?
-- Which scorer has the lowest average score in the latest Support Assistant evaluation results?
+- How many traces ran in the past 24 hours for Support Assistant, and what was the error rate?
+- Which scorer had the lowest average score in the latest Support Assistant evaluation?
 
 ## Help and privacy
 
