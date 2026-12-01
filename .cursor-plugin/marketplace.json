@@ -1,0 +1,17 @@
+{
+  "name": "noveum",
+  "owner": {
+    "name": "Noveum.ai",
+    "email": "support@noveum.ai"
+  },
+  "metadata": {
+    "description": "Noveum.ai tools for AI observability and LLM evaluation."
+  },
+  "plugins": [
+    {
+      "name": "noveum-ai",
+      "source": "plugins/cursor/noveum-ai",
+      "description": "Review AI agent reliability with Noveum. Compare trace latency and error rates, inspect LLM evaluation results, and check NovaPilot reports."
+    }
+  ]
+}

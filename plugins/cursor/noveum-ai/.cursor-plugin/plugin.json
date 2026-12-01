@@ -1,0 +1,19 @@
+{
+  "name": "noveum-ai",
+  "version": "1.0.0",
+  "description": "Review AI agent reliability with Noveum. Compare trace latency and error rates, inspect LLM evaluation results, and check NovaPilot reports.",
+  "author": {
+    "name": "Noveum.ai",
+    "email": "support@noveum.ai"
+  },
+  "homepage": "https://noveum.ai/en/mcp",
+  "repository": "https://github.com/Noveum/noveum-skill",
+  "license": "MIT",
+  "keywords": [
+    "ai-observability",
+    "agent-monitoring",
+    "llm-evaluation",
+    "trace-analysis"
+  ],
+  "logo": "assets/logo.png"
+}
