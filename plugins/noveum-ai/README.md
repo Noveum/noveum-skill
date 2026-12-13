@@ -1,6 +1,6 @@
 # Noveum.ai
 
-![Noveum.ai logo](assets/icon.png)
+![Noveum.ai logo](.claude-plugin/icon.png)
 
 Review AI observability and LLM evaluation data from your Noveum workspace in Claude. The plugin includes the Noveum MCP connector and a reliability-review skill that helps you interpret project metrics, evaluation scores, and NovaPilot report status.
 
