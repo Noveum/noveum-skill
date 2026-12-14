@@ -14,19 +14,19 @@ Use Claude to find out why an AI agent failed, turn production traces into test 
 
 > In Support Assistant, find a slow conversation. Break down the time spent on retrieval, model calls, and tools. Which step took the longest?
 
-![Noveum trace showing retrieval, model calls and a tool lookup with their durations](assets/demo-traces.jpg)
+![Noveum trace showing retrieval, model calls and a tool lookup with their durations](https://noveum.ai/images/docs/product/demo-traces.jpg)
 
 ## Compare evaluation scores
 
 > For the most recently run evaluation job in Support Assistant, compare the average score and pass count for each scorer. Which scorer had the lowest average?
 
-![Noveum evaluation results by scorer with a breakdown of individual answer relevancy scores](assets/eval-results-scorer-drilldown.png)
+![Noveum evaluation results by scorer with a breakdown of individual answer relevancy scores](https://noveum.ai/images/docs/product/eval-results-scorer-drilldown.png)
 
 ## Review a NovaPilot report
 
 > Summarize the latest completed NovaPilot report for my support conversations. What failed most often, and which fix should I test first?
 
-![NovaPilot report showing health, conversations analyzed and issues in a support dataset](assets/novapilot-report.jpg)
+![NovaPilot report showing health, conversations analyzed and issues in a support dataset](https://noveum.ai/images/docs/product/novapilot-report.jpg)
 
 ## Try a follow-up
 
