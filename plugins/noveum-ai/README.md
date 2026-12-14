@@ -1,29 +1,44 @@
-# Noveum.ai
+# Noveum AI
 
-![Noveum.ai logo](.claude-plugin/icon.png)
+![Noveum logo](./.claude-plugin/icon.png)
 
-Use Claude to investigate agent failures, build datasets, and run evaluations in your Noveum workspace. The plugin includes the Noveum MCP connector and a skill for read-only reliability reviews.
+Use Claude to find out why an AI agent failed, turn production traces into test cases, and check whether a fix improved evaluation scores. The plugin connects to your Noveum workspace and includes a skill for read-only reliability reviews.
 
-## What you can do
+## Get started
 
-- Compare trace volume, average latency, and error rate for an AI application, RAG pipeline, or agent project.
-- Find datasets and evaluations, then compare aggregate scores and pass counts by scorer.
-- Check whether a NovaPilot report completed and how many traces it analyzed.
-- Build a dataset from traces, run an evaluation, or schedule a NovaPilot report.
-- Generate NovaSynth scenarios, run simulated tests, and preview voice calls before placing them.
+1. Sign in to Noveum when Claude prompts you and choose a workspace.
+2. Ask “Which projects can I see in Noveum?” Pick a project from the response.
+3. Try the examples below with your own project or dataset name. The screenshots show demo data from Noveum.
+
+## Follow a slow trace
+
+> In Support Assistant, find a slow conversation. Break down the time spent on retrieval, model calls, and tools. Which step took the longest?
+
+![Noveum trace showing retrieval, model calls and a tool lookup with their durations](assets/demo-traces.jpg)
+
+## Compare evaluation scores
+
+> For the most recently run evaluation job in Support Assistant, compare the average score and pass count for each scorer. Which scorer had the lowest average?
+
+![Noveum evaluation results by scorer with a breakdown of individual answer relevancy scores](assets/eval-results-scorer-drilldown.png)
+
+## Review a NovaPilot report
+
+> Summarize the latest completed NovaPilot report for my support conversations. What failed most often, and which fix should I test first?
+
+![NovaPilot report showing health, conversations analyzed and issues in a support dataset](assets/novapilot-report.jpg)
+
+## Try a follow-up
+
+- Find yesterday's failed traces in Support Assistant. Show me the selection before creating a regression dataset.
+- Suggest three NovaSynth scenarios for a frustrated customer asking for a refund. Wait for my approval before starting a batch.
+- Compare the last two voice agent tests and tell me which scenarios still fail.
 
 ## Access and data
 
-Sign in to Noveum and choose a workspace. Open the connector in Claude to see the full tool list and review permissions. Your workspace role and the permissions you grant at sign-in determine which tools can run. If an older connection has read-only access, reconnect to authorize changes and runs.
+The connector can read workspace data, make changes and start jobs. Your workspace role and OAuth permissions limit what it can do. Review individual tools in Claude. If an older connection only allows reads, reconnect to review the requested permissions.
 
-Tool results can bring trace and evaluation content into your conversation. Ask for summaries when you don't need individual records. Check the workspace, recipients, and expected usage before approving actions such as starting a test batch, sending a report, or placing a call.
-
-## Try it
-
-- Which projects can I see in my connected Noveum workspace?
-- How many traces ran in the past 24 hours for Support Assistant, and what was the error rate?
-- Which scorer had the lowest average score in the latest Support Assistant evaluation?
-- Build a dataset from yesterday's failed Support Assistant traces. Show me the selection before saving it.
+Tool results can include prompts, responses, transcripts and evaluation records. Ask for summaries when you don't need individual records. Check the target, recipients and expected credit usage before approving jobs or report delivery. Voice tests can use synthetic speech. Outbound calls reach real numbers, are recorded and use workspace credits. Review the preview before approving a call.
 
 ## Help and privacy
 
