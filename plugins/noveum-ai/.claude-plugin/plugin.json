@@ -1,0 +1,28 @@
+{
+  "name": "noveum-ai",
+  "displayName": "Noveum AI",
+  "version": "1.0.7",
+  "description": "Debug AI agent traces, compare LLM evaluation scores, build test datasets, and review voice agent tests and NovaPilot reports in your Noveum workspace.",
+  "author": {
+    "name": "Noveum",
+    "url": "https://noveum.ai"
+  },
+  "homepage": "https://noveum.ai/en/mcp",
+  "repository": "https://github.com/Noveum/noveum-skill",
+  "license": "MIT",
+  "keywords": [
+    "ai-observability",
+    "llm-evaluation",
+    "agent-testing",
+    "trace-analysis",
+    "evaluation-datasets",
+    "voice-agents",
+    "novasynth",
+    "novapilot"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://noveum.ai/en/docs/platform/mcp-server-reference",
+  "supportUrl": "https://noveum.ai/en/contact",
+  "privacyPolicyUrl": "https://noveum.ai/en/legal/privacy-policy",
+  "termsOfServiceUrl": "https://noveum.ai/en/legal/terms"
+}
