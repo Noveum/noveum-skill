@@ -1,0 +1,12 @@
+{
+  "name": "noveum",
+  "description": "Noveum plugins for testing and improving AI agents",
+  "owner": { "name": "Noveum" },
+  "plugins": [
+    {
+      "name": "setup-noveum",
+      "source": "./plugins/setup-noveum",
+      "description": "Connect a voice agent to Noveum or build one there, run one scored test call and get a report."
+    }
+  ]
+}

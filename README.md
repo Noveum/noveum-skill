@@ -45,6 +45,34 @@ flowchart TD
 Works with Claude Code, Claude (Enterprise/Team skills), the Claude Agent SDK, and any
 agent that reads `SKILL.md`-style instructions.
 
+## Quick start: test a voice agent
+
+[`setup-noveum`](plugins/setup-noveum/skills/setup-noveum/SKILL.md) is a small, separate skill
+for a first result. It connects a LiveKit, Pipecat, Vapi, Retell, ElevenLabs or phone-based
+voice agent to Noveum, places one test call after you approve it, and returns a scored report.
+If you have no agent yet, it builds one that runs on Noveum, with only a Noveum API key.
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add Noveum/noveum-skill
+claude plugin install setup-noveum@noveum
+```
+
+**Codex, Cursor and other agents**
+
+```bash
+npx skills add Noveum/noveum-skill --skill setup-noveum
+```
+
+Then open your agent's repository and ask: *"Set up Noveum for this voice agent."* To start
+from nothing, ask: *"Build a voice agent on Noveum and test it."*
+
+The skill asks you for a Noveum API key, which stays in your environment, and asks again before
+it creates an agent or places a call. For the test it sends Noveum your agent's system prompt,
+the test scenario and a phone number, or your LiveKit URL, key and secret so the test caller can
+join the room. The call is recorded and uses Noveum credits.
+
 ## Data flow (for your security review)
 
 **Your code never leaves your environment.** The `noveum-ai` skill runs inside *your* agent
@@ -55,7 +83,8 @@ dependencies, and three small stdlib-only Python scripts you can read in one sit
 (`noveum-ai/scripts/`). The API key is only ever read from the `NOVEUM_API_KEY` environment
 variable.
 
-This telemetry-only guarantee is specific to `noveum-ai`. The standalone `claude-skills/`
+This telemetry-only guarantee is specific to `noveum-ai`. `setup-noveum` sends the data
+listed under Quick start. The standalone `claude-skills/`
 (below) are separate tools with their own data-transfer behavior — notably `noveum-dataset`
 can **upload** dataset items, scorer results, and audio, and the NovaSynth skills fetch
 transcripts and scores. Review each before use.
