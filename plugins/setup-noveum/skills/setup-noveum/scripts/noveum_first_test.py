@@ -42,6 +42,7 @@ PASS_SCORE = 7
 OUT_DIR = Path(".noveum")
 STATE_FILE = OUT_DIR / "last-call.json"
 AGENT_STATE_FILE = OUT_DIR / "agent.json"
+PROMPTS_FILE = OUT_DIR / "saved-prompts.json"
 REPORT_FILE = OUT_DIR / "report.md"
 LIVEKIT_VARS = ("LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET")
 KNOWN_VARS = ("NOVEUM_API_KEY", "NOVEUM_ORG_SLUG", "NOVEUM_PROJECT", *LIVEKIT_VARS)
@@ -377,8 +378,8 @@ def preview(plan, prompt):
     if traced_to and traced_to != plan.get("projectId"):
         print(f"NOTE: the agent's own traces go to project {traced_to}. Use that as projectId "
               "to keep them with this test.")
-    if prompt:
-        print(f"System prompt:    {len(prompt)} characters, saved to the project for scoring")
+    if plan.get("projectId"):
+        print(f"System prompt:    {describe_prompt(plan['projectId'], prompt)}")
     if target["type"] == "voice_agent" and prompt and (spoken or "").strip() != prompt:
         print("NOTE: the agent saved on Noveum uses a different prompt from this file, so the "
               "scores would not fit it. Run `build` first.")
@@ -409,7 +410,8 @@ def quote(plan):
             needed = (needed or 0) + (agent.get("holdCredits") or 0)
     except ApiError as error:
         if error.status in (403, 404):
-            return "no estimate, this key cannot read billing. Check the balance in the app."
+            return ("NO ESTIMATE, so this call's cost is unknown. Give the key the Usage and "
+                    "billing View permission to see it.")
         raise
     available = caller.get("available")
     text = f"{parts}, {available} available. Scoring may add to this."
@@ -537,37 +539,90 @@ def preview_agent(project_id, wanted, voice, agent, changed):
 
 # --- call --------------------------------------------------------------------
 
-def ensure_project(project_id, prompt, replaces=None):
-    """Create the project and save the prompt. Only a saved prompt equal to `replaces` changes."""
-    quoted = urllib.parse.quote(project_id, safe="")
+def digest(text):
+    return hashlib.sha256(text.strip().encode()).hexdigest()
+
+
+def config_path(project_id):
+    return f"/v1/novasynth/agent-config?projectId={urllib.parse.quote(project_id, safe='')}"
+
+
+def saved_config(project_id):
+    """The project's test settings, or {} if the project or its settings do not exist yet."""
     try:
-        api("GET", f"/v1/projects/{quoted}")
+        return api("GET", config_path(project_id)).get("config") or {}
+    except ApiError as error:
+        if error.status != 404:
+            raise
+        return {}
+
+
+def prompt_action(project_id, saved, prompt, replaces=None):
+    """What a run does with the prompt: save, replace, same, keep, existing or missing.
+
+    A saved prompt is replaced only if this script put it there, or if it equals `replaces`.
+    """
+    if not saved:
+        return "save" if prompt else "missing"
+    if not prompt:
+        return "existing"
+    if saved == prompt:
+        return "same"
+    ours = read_json_or_empty(PROMPTS_FILE).get(project_id) or []
+    if digest(saved) in ours or (replaces and saved == replaces.strip()):
+        return "replace"
+    return "keep"
+
+
+def ensure_project(project_id, prompt, replaces=None):
+    """Create the project if needed and save the prompt, as `prompt_action` decides."""
+    try:
+        api("GET", f"/v1/projects/{urllib.parse.quote(project_id, safe='')}")
     except ApiError as error:
         if error.status != 404:
             raise
         api("POST", "/v1/projects", {"id": project_id, "name": project_id})
         print(f"Created project {project_id}")
-    path = f"/v1/novasynth/agent-config?projectId={quoted}"
-    try:
-        config = api("GET", path).get("config")
-    except ApiError as error:
-        if error.status != 404:
-            raise
-        config = None
-    saved = ((config or {}).get("systemPrompt") or "").strip()
-    kept = {}
-    if saved and replaces and saved == replaces.strip() and prompt != saved:
-        kept = {name: config[name] for name in KEPT_CONFIG if config.get(name) is not None}
-    elif saved:
-        if prompt and saved != prompt:
-            print("NOTE: this project already has a different system prompt. It was left "
-                  "unchanged and is the one used for scoring. Update it in the app if it is old.")
+    config = saved_config(project_id)
+    action = prompt_action(project_id, (config.get("systemPrompt") or "").strip(), prompt, replaces)
+    if action == "missing":
+        raise Problem(no_prompt(project_id))
+    if action == "keep":
+        print("NOTE: this project already has a different system prompt. It was left "
+              "unchanged and is the one used for scoring. Update it in the app if it is old.")
+    if action not in ("save", "replace"):
         return
-    if not prompt:
-        raise Problem(f"Project {project_id} has no agent prompt yet. Add systemPromptFile to "
-                      "the plan so the call is scored against the right instructions.")
-    api("PUT", path, {"agentType": "voice", **kept, "systemPrompt": prompt})
+    kept = {}
+    if action == "replace":
+        kept = {name: config[name] for name in KEPT_CONFIG if config.get(name) is not None}
+    # Noted before the request, so a lost answer does not make our own prompt look foreign.
+    prompts = read_json_or_empty(PROMPTS_FILE)
+    prompts[project_id] = [*(prompts.get(project_id) or []), digest(prompt)]
+    write_output(PROMPTS_FILE, json.dumps(prompts, indent=2))
+    api("PUT", config_path(project_id), {"agentType": "voice", **kept, "systemPrompt": prompt})
     print("Saved the agent's system prompt to the project")
+
+
+def no_prompt(project_id):
+    return (f"Project {project_id} has no agent prompt yet. Add systemPromptFile to "
+            "the plan so the call is scored against the right instructions.")
+
+
+def describe_prompt(project_id, prompt):
+    """What the preview says about the prompt that the call will be scored against."""
+    saved = (saved_config(project_id).get("systemPrompt") or "").strip()
+    action = prompt_action(project_id, saved, prompt)
+    if action == "missing":
+        raise Problem(no_prompt(project_id))
+    return {
+        "save": f"{len(prompt or '')} characters, saved to the project for scoring",
+        "replace": f"{len(prompt or '')} characters, replaces the one an earlier run saved",
+        "same": "already saved to the project, used for scoring",
+        "existing": "the one already in the project is used for scoring",
+        "keep": "NOT the one in this plan. The project already has a different prompt that "
+                "this folder did not save. It stays, and the call is scored against it. To "
+                "score against yours, update it in the app or use a new projectId.",
+    }[action]
 
 
 def read_json_or_empty(path):
@@ -591,16 +646,16 @@ def write_output(path, text):
 
 def place_call(plan, prompt):
     body = request_body(plan)
-    digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()
+    plan_digest = digest(json.dumps(plan, sort_keys=True))
     state = read_state()
     if state.get("callId") and not state.get("finished"):
         raise Problem(f"Call {state['callId']} has not finished. Run `report` to wait for it "
                       f"instead of paying for a second one, or delete {STATE_FILE}.")
     if plan.get("projectId"):
         ensure_project(plan["projectId"], prompt)
-    unanswered = state.get("digest") == digest and not state.get("callId")
+    unanswered = state.get("digest") == plan_digest and not state.get("callId")
     key = state["idempotencyKey"] if unanswered else str(uuid.uuid4())
-    state = {"digest": digest, "idempotencyKey": key}
+    state = {"digest": plan_digest, "idempotencyKey": key}
     write_output(STATE_FILE, json.dumps(state, indent=2))
     try:
         created = api("POST", "/v1/developer/calls", body, {"Idempotency-Key": key})

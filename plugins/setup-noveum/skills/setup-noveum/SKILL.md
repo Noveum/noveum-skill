@@ -97,6 +97,7 @@ doppler run -p PROJECT -c CONFIG --only-secrets NOVEUM_API_KEY,VOICE_LIVEKIT_URL
 | Evaluations | Create and edit, Run |
 | NovaSynth | View, Create and edit, Run |
 | Traces | View; Create and edit for step 6 |
+| Usage and billing | View (shows what a call can cost before you approve it) |
 
 `NOVEUM_ORG_SLUG`, the name in the dashboard URL, is optional. It turns the link in the
 report into a direct one.
@@ -149,7 +150,9 @@ python3 "$SKILL_DIR/scripts/noveum_first_test.py" --env-file .env call --plan no
 This only previews. Show the user who will be called, the scenario, the credit limit, that
 the call is recorded, and that their prompt is saved to Noveum. For LiveKit, also say that
 their LiveKit key and secret are sent to Noveum so the test caller can join. For an agent built
-on Noveum, both the test caller and the agent use credits. Ask for a yes.
+on Noveum, both the test caller and the agent use credits. If the preview has no
+credit estimate, say that the cost is unknown before you ask. If it says the project keeps a
+different prompt, settle that first, or the scores will not fit the agent. Ask for a yes.
 
 **LiveKit only:** after the yes, start the test worker and check that it registered, as
 connect-livekit.md describes, before you go on.
@@ -180,7 +183,8 @@ Judge the findings before you repeat them. A single call is a first look, and sc
 speaking speed, silence or latency on a very short call mean little. Response times from an
 agent running on a laptop are not its production response times. Ignore a complaint
 that contradicts what the agent is told to do. Offer to fix the top problem and run the
-same test again. Do not change the agent without being asked. For an agent built on Noveum,
+same test again. If the prompt changed, update `.noveum/system-prompt.txt` first, so the script
+saves the new one for scoring. Do not change the agent without being asked. For an agent built on Noveum,
 the cause is in its prompt file or `noveum-agent.json`; follow "Improve it" in
 [build-on-noveum.md](references/build-on-noveum.md).
 

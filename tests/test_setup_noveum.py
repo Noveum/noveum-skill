@@ -175,7 +175,8 @@ def paths(fake, method=None):
 def test_preview_places_no_call_and_changes_nothing(tool, noveum, capsys):
     Path("prompt.txt").write_text("You book tables.")
     assert tool.main(write_plan(projectId="acme", systemPromptFile="prompt.txt")) == 0
-    assert paths(noveum) == ["/v1/billing/estimate"]
+    assert paths(noveum) == [
+        "/v1/novasynth/agent-config?projectId=acme", "/v1/billing/estimate"]
     out = capsys.readouterr().out
     assert "+14155550123" in out and "up to 80" in out and "no call has been placed" in out
 
@@ -216,6 +217,44 @@ def test_existing_prompt_is_never_overwritten(tool, noveum, capsys):
     assert tool.main([*write_plan(projectId="acme", systemPromptFile="prompt.txt"), "--yes"]) == 0
     assert "PUT" not in [m for m, *_ in noveum.requests]
     assert "left unchanged" in capsys.readouterr().out
+
+
+def test_an_edited_prompt_replaces_the_one_an_earlier_run_saved(tool, noveum, capsys):
+    args = write_plan(projectId="acme", systemPromptFile="prompt.txt")
+    Path("prompt.txt").write_text("You book tables.")
+    assert tool.main(args) == 0
+    assert "16 characters, saved to the project" in capsys.readouterr().out
+    assert tool.main([*args, "--yes"]) == 0
+    noveum.configs["acme"].update(isInbound=True)
+    assert tool.main(args) == 0
+    assert "already saved to the project" in capsys.readouterr().out
+    Path("prompt.txt").write_text("You book tables politely.")
+    assert tool.main(args) == 0
+    assert "replaces the one an earlier run saved" in capsys.readouterr().out
+    assert noveum.configs["acme"]["systemPrompt"] == "You book tables."
+    assert tool.main([*args, "--yes"]) == 0
+    assert noveum.configs["acme"] == {"systemPrompt": "You book tables politely.",
+                                      "agentType": "voice", "isInbound": True}
+    noveum.configs["acme"]["systemPrompt"] = "Changed in the app"
+    Path("prompt.txt").write_text("Third version")
+    capsys.readouterr()
+    assert tool.main(args) == 0
+    assert "NOT the one in this plan" in capsys.readouterr().out
+    assert tool.main([*args, "--yes"]) == 0
+    assert noveum.configs["acme"]["systemPrompt"] == "Changed in the app"
+
+
+def test_preview_stops_when_there_is_no_prompt_to_score_against(tool, noveum, capsys):
+    assert tool.main(write_plan(projectId="acme")) == 2
+    assert "has no agent prompt yet" in capsys.readouterr().err
+
+
+def test_preview_says_when_the_cost_is_unknown(tool, noveum, monkeypatch, capsys):
+    handle = noveum.handle
+    monkeypatch.setattr(noveum, "handle", lambda m, p, b, h: (
+        (403, {"message": "billing:read"}) if "billing" in p else handle(m, p, b, h)))
+    assert tool.main(write_plan()) == 0
+    assert "NO ESTIMATE" in capsys.readouterr().out
 
 
 def test_retry_after_a_server_error_reuses_the_call(tool, noveum):
@@ -371,6 +410,7 @@ def test_missing_env_file_points_to_the_example(tool, tmp_path, capsys):
 
 
 def test_preview_warns_when_traces_go_to_another_project(tool, noveum, monkeypatch, capsys):
+    noveum.configs["acme"] = {"systemPrompt": "You book tables."}
     monkeypatch.setenv("NOVEUM_PROJECT", "elsewhere")
     plan = {"projectId": "acme", "maxCallDurationS": 60,
             "endpoint": {"type": "existing", "endpointId": "e1"},
