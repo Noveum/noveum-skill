@@ -1,0 +1,4 @@
+interface:
+  display_name: "Set up Noveum"
+  short_description: "Connect or build a voice agent, run a scored test call, get a report"
+  default_prompt: "Use $setup-noveum to set up Noveum for this voice agent."

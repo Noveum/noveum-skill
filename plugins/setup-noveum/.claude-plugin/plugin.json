@@ -1,0 +1,11 @@
+{
+  "name": "setup-noveum",
+  "displayName": "Set up Noveum",
+  "version": "0.1.0",
+  "description": "Connect a voice agent to Noveum or build one there, run one scored test call and get a report.",
+  "author": { "name": "Noveum", "url": "https://noveum.ai" },
+  "homepage": "https://noveum.ai",
+  "repository": "https://github.com/Noveum/noveum-skill",
+  "license": "MIT",
+  "keywords": ["voice-agents", "livekit", "pipecat", "vapi", "retell", "agent-testing"]
+}
