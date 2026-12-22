@@ -301,6 +301,41 @@ def test_detect_lists_names_and_never_values(tool, tmp_path):
     assert LK_SECRET not in json.dumps(found)
 
 
+def test_detect_survives_broken_links_and_refuses_a_missing_folder(tool, tmp_path, capsys):
+    (tmp_path / "gone.py").symlink_to(tmp_path / "nowhere.py")
+    (tmp_path / "agent.py").write_text("from livekit import agents\n")
+    assert tool.detect(tmp_path)["frameworks"] == {"livekit": ["agent.py"]}
+    assert tool.main(["detect", str(tmp_path / "typo")]) == 2
+    assert "There is no folder" in capsys.readouterr().err
+
+
+def test_files_that_are_not_text_get_a_clear_error(tool, noveum, capsys):
+    Path("bad").write_bytes(b"\xff\xfe\x00")
+    assert tool.main(["--env-file", "bad", "check"]) == 2
+    assert tool.main(write_plan(projectId="acme", systemPromptFile="bad")) == 2
+    assert capsys.readouterr().err.count("not UTF-8") == 2
+
+
+def test_an_answer_cut_short_is_reported(tool, noveum, monkeypatch, capsys):
+    def cut(*args, **kwargs):
+        raise tool.http.client.IncompleteRead(b"{")
+    monkeypatch.setattr(tool.OPENER, "open", cut)
+    assert tool.main(["check"]) == 2
+    assert "Could not reach" in capsys.readouterr().err
+
+
+def test_preview_warns_when_the_prompt_was_edited_but_not_built(tool, noveum, capsys):
+    assert tool.main([*write_agent(), "--yes"]) == 0
+    args = write_plan(projectId="acme", systemPromptFile="agent-prompt.txt",
+                      endpoint={"type": "voice_agent", "agentId": "agent_1"})
+    capsys.readouterr()
+    assert tool.main(args) == 0
+    assert "Run `build` first" not in capsys.readouterr().out
+    Path("agent-prompt.txt").write_text("You book tables politely.")
+    assert tool.main(args) == 0
+    assert "Run `build` first" in capsys.readouterr().out
+
+
 def test_packaging():
     market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())
     entry = next(p for p in market["plugins"] if p["name"] == "setup-noveum")

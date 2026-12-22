@@ -20,6 +20,7 @@ Exit codes: 0 done, 1 the call itself failed, 2 configuration or API error,
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -89,6 +90,10 @@ OPENER = urllib.request.build_opener(RefuseRedirects)
 
 # --- configuration -----------------------------------------------------------
 
+def read_error(error):
+    return getattr(error, "strerror", None) or "it is not UTF-8 text"
+
+
 def load_env_file(path):
     """Read only the variables this script needs; the real environment wins."""
     try:
@@ -97,8 +102,8 @@ def load_env_file(path):
         example = Path(path).with_name(".env.example")
         start = f"Copy {example} to {path}" if example.is_file() else f"Create {path}"
         raise Problem(f"There is no {path} yet. {start}, then have the user add the keys.")
-    except OSError as error:
-        raise Problem(f"Cannot read the env file {path}: {error.strerror}")
+    except (OSError, UnicodeError) as error:
+        raise Problem(f"Cannot read the env file {path}: {read_error(error)}")
     for line in lines:
         match = re.match(r"\s*(?:export\s+)?([A-Z_]+)\s*=\s*(.*?)\s*$", line)
         if not match or match.group(1) not in (*KNOWN_VARS, "NOVEUM_ENDPOINT"):
@@ -158,7 +163,7 @@ def api(method, path, body=None, headers=None):
             return json.loads(response.read().decode())
     except urllib.error.HTTPError as error:
         raise ApiError(error.code, explain_http_error(error))
-    except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+    except (OSError, http.client.HTTPException) as error:
         raise ApiError(0, f"Could not reach {endpoint()}: {getattr(error, 'reason', error)}")
     except ValueError:
         raise ApiError(0, f"{method} {path} did not return JSON.")
@@ -183,21 +188,32 @@ def explain_http_error(error):
 
 # --- detect ------------------------------------------------------------------
 
+def read_source(path):
+    """Text of a file, or nothing for a broken link or a file this user may not read."""
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore") if path.is_file() else ""
+    except OSError:
+        return ""
+
+
 def scan_files(root):
     for folder, dirs, files in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
         for name in sorted(files):
             path = Path(folder) / name
-            if path.suffix in SCAN_SUFFIXES and path.stat().st_size < 1_000_000:
+            if (path.suffix in SCAN_SUFFIXES and path.is_file()
+                    and path.stat().st_size < 1_000_000):
                 yield path
 
 
 def detect(root):
     root = Path(root)
+    if not root.is_dir():
+        raise Problem(f"There is no folder {root}.")
     found = {name: [] for name in FRAMEWORKS}
     agent_names, traced = [], []
     for path in scan_files(root):
-        text = path.read_text(encoding="utf-8", errors="ignore")
+        text = read_source(path)
         shown = str(path.relative_to(root))
         for name, pattern in FRAMEWORKS.items():
             if re.search(pattern, text):
@@ -210,7 +226,7 @@ def detect(root):
     for path in sorted(root.glob(".env*")):
         if path.is_file():
             pairs = re.findall(r"^[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]+)[ \t]*=[ \t]*(.*)$",
-                               path.read_text(encoding="utf-8", errors="ignore"), re.M)
+                               read_source(path), re.M)
             known = [(name, value) for name, value in pairs if name in KNOWN_VARS]
             env_names[path.name] = sorted({name for name, _ in known})
             env_empty[path.name] = sorted(
@@ -254,8 +270,8 @@ def read_json(path, kind):
 def read_prompt(path, limit):
     try:
         prompt = Path(path).read_text(encoding="utf-8").strip()
-    except OSError as error:
-        raise Problem(f"Cannot read {path}: {error.strerror}")
+    except (OSError, UnicodeError) as error:
+        raise Problem(f"Cannot read {path}: {read_error(error)}")
     if not 1 <= len(prompt) <= limit:
         raise Problem(f"The system prompt must be 1 to {limit:,} characters.")
     return prompt
@@ -342,7 +358,9 @@ def preview(plan, prompt):
     who = (target.get("phoneNumber") or target.get("livekitAgentName")
            or target.get("agentId") or target.get("endpointId"))
     if target["type"] == "voice_agent":
-        agent = api("GET", f"/v1/voice/agents/{urllib.parse.quote(who, safe='')}")["agent"]
+        agent = api("GET", f"/v1/voice/agents/{urllib.parse.quote(who, safe='')}")
+        spoken = ((agent.get("version") or {}).get("spec") or {}).get("system_prompt")
+        agent = agent["agent"]
         print("PREVIEW: no call has been placed.\n")
         who = f"{agent['name']}, version {agent['latestVersion']} ({who})"
     else:
@@ -358,6 +376,9 @@ def preview(plan, prompt):
               "to keep them with this test.")
     if prompt:
         print(f"System prompt:    {len(prompt)} characters, saved to the project for scoring")
+    if target["type"] == "voice_agent" and prompt and (spoken or "").strip() != prompt:
+        print("NOTE: the agent saved on Noveum uses a different prompt from this file, so the "
+              "scores would not fit it. Run `build` first.")
     if target["type"] == "livekit":
         print("LiveKit access:   LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET go to Noveum")
     print("Recorded:         yes, audio and transcript are stored in the Noveum workspace")
@@ -374,7 +395,7 @@ def quote(plan):
     }
     try:
         caller = api("POST", "/v1/billing/estimate", body)
-        parts, needed = f"up to {caller.get('highCredits')} for the call", caller.get("holdCredits")
+        parts, needed = f"up to {caller.get('highCredits', 'unknown')} for the call", caller.get("holdCredits")
         can_start = caller.get("canStart") is not False
         if kind == "voice_agent":
             agent = api("POST", "/v1/billing/estimate", {
