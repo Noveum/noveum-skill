@@ -66,7 +66,9 @@ class FakeNoveum:
         if route == "/v1/voice/voices":
             voices = [{"id": "v1", "name": "Sarah", "gender": "female", "accent": "american",
                        "age": None, "languages": ["English"]}]
-            return 200, {"voices": voices if "language=English" in query else []}
+            speaks = "language=English" in query or (
+                "language=Kannada" in query and "eleven_v3" in query)
+            return 200, {"voices": voices if speaks else []}
         if route == "/v1/voice/agents" and method == "POST":
             agent = {"id": f"agent_{len(self.agents) + 1}", "name": body["name"],
                      "projectId": body["projectId"], "latestVersion": 1, "numbers": []}
@@ -443,6 +445,14 @@ def test_build_then_call_the_new_agent(tool, noveum, capsys):
     assert tool.main([*args, "--yes"]) == 0
     sent = next(b for _, p, b, _ in noveum.requests if p == "/v1/developer/calls")
     assert sent["endpoint"] == {"type": "voice_agent", "agentId": "agent_1"}
+
+
+def test_a_language_the_default_model_lacks_gets_one_that_speaks_it(tool, noveum, capsys):
+    assert tool.main(["voices", "--language", "Kannada"]) == 0
+    assert "Sarah" in capsys.readouterr().out
+    assert tool.main([*write_agent(language="Kannada"), "--yes"]) == 0
+    assert noveum.agents["agent_1"][1]["tts"] == "elevenlabs:eleven_v3"
+    assert tool.main(write_agent(language="Kannada", tts="sarvam:bulbul:v3")) == 2
 
 
 def test_build_again_saves_a_version_and_keeps_settings_made_in_the_app(tool, noveum):

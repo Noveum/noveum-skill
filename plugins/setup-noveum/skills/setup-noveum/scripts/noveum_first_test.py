@@ -51,6 +51,9 @@ AGENT_NAME = re.compile(
     r"""agent_?[nN]ame\s*[=:]\s*(?:os\.(?:getenv|environ\.get)\(\s*["']\w+["']\s*,\s*)?"""
     r"""["']([^"']+)["']""")
 DEFAULT_TTS = "elevenlabs:eleven_turbo_v2_5"
+# The default model does not speak these languages.
+V3_TTS = "elevenlabs:eleven_v3"
+V3_LANGUAGES = ("Kannada", "Telugu", "Marathi", "Gujarati", "Bengali")
 BUILT_IN_PLACEHOLDERS = {"now_ist", "today_ist", "call_id", "agent_name", "direction",
                          "phone_number", "caller_number"}
 # Saving a prompt resets these project settings unless they are sent back.
@@ -417,6 +420,10 @@ def quote(plan):
 
 # --- build an agent on Noveum ------------------------------------------------
 
+def default_tts(language):
+    return V3_TTS if language in V3_LANGUAGES else DEFAULT_TTS
+
+
 def find_voices(language, tts):
     query = urllib.parse.urlencode({"tts": tts, "language": language})
     found = api("GET", f"/v1/voice/voices?{query}").get("voices") or []
@@ -442,7 +449,7 @@ def load_agent(path):
     if not re.fullmatch(r"(?=.*[a-z0-9])[a-z0-9_-]{1,80}", spec["name"]):
         raise Problem("name may use only lowercase letters, digits, _ and -, up to 80 characters.")
     spec["system_prompt"] = read_prompt(prompt_file, 32_000)
-    spec.setdefault("tts", DEFAULT_TTS)
+    spec.setdefault("tts", default_tts(spec["language"]))
     spec.setdefault("opener", "agent_first")
     if spec["opener"] != "model_after_answer" and not spec.get("greeting"):
         raise Problem("The agent file needs greeting, the first sentence the agent says.")
@@ -775,7 +782,7 @@ def main(argv=None):
     commands.add_parser("check")
     voices_args = commands.add_parser("voices")
     voices_args.add_argument("--language", default="English")
-    voices_args.add_argument("--tts", default=DEFAULT_TTS)
+    voices_args.add_argument("--tts")
     build_args = commands.add_parser("build")
     build_args.add_argument("--agent", required=True)
     build_args.add_argument("--yes", action="store_true", help="the user approved this agent")
@@ -796,7 +803,7 @@ def main(argv=None):
         elif args.command == "check":
             check()
         elif args.command == "voices":
-            for voice in find_voices(args.language, args.tts):
+            for voice in find_voices(args.language, args.tts or default_tts(args.language)):
                 print(f"{voice['id']}  {describe_voice(voice)}")
         elif args.command == "build":
             build(args.agent, args.yes)

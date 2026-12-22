@@ -96,7 +96,7 @@ doppler run -p PROJECT -c CONFIG --only-secrets NOVEUM_API_KEY,VOICE_LIVEKIT_URL
 | ETL jobs | Create and edit, Run |
 | Evaluations | Create and edit, Run |
 | NovaSynth | View, Create and edit, Run |
-| Traces | View, Create and edit (for step 6) |
+| Traces | View; Create and edit for step 6 |
 
 `NOVEUM_ORG_SLUG`, the name in the dashboard URL, is optional. It turns the link in the
 report into a direct one.
